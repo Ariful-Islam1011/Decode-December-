@@ -28,6 +28,10 @@ export const TEX = {
   spike: 'spike',
   platform: 'platform',
   particle: 'particle',
+  spark: 'spark',
+  glow: 'glow',
+  confetti: 'confetti',
+  checkpoint: 'checkpoint',
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
@@ -70,6 +74,49 @@ function circle(ctx: Ctx, x: number, y: number, r: number): void {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.closePath();
+}
+
+function shade(ctx: Ctx, y: number, h: number, from: string, to: string): CanvasGradient {
+  const gradient = ctx.createLinearGradient(0, y, 0, y + h);
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
+  return gradient;
+}
+
+const INK = '#141a30';
+
+/** Fill the current path, then outline it so sprites read against any sky. */
+function paint(ctx: Ctx, fill: string | CanvasGradient, line = 2): void {
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (line) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = line;
+    ctx.stroke();
+  }
+}
+
+function poly(ctx: Ctx, points: number[]): void {
+  ctx.beginPath();
+  ctx.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+  ctx.closePath();
+}
+
+/** A glossy cartoon eye with an angry brow. */
+function eye(ctx: Ctx, x: number, y: number, side: number, iris = '#2a1030'): void {
+  circle(ctx, x, y, 3.6);
+  paint(ctx, '#ffffff', 1);
+  circle(ctx, x + 0.6, y + 0.5, 1.9);
+  paint(ctx, iris, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x, y - 1, 1, 1);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 3.5 * side, y - 5.5);
+  ctx.lineTo(x + 3 * side, y - 3);
+  ctx.stroke();
 }
 
 /* ------------------------------------------------------------------ tiles */
@@ -132,48 +179,39 @@ function drawOneway(ctx: Ctx): void {
 
 function drawSpike(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#713542';
-  ctx.fillRect(2, 26, 28, 5);
-  ctx.fillStyle = '#ffc078';
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 4; i++) {
-    const x = 2 + i * 7;
-    ctx.beginPath();
-    ctx.moveTo(x, 26);
-    ctx.lineTo(x + 3.5, 12);
-    ctx.lineTo(x + 7, 26);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const x = 1 + i * 10;
+    poly(ctx, [x, 28, x + 5, i === 1 ? 9 : 13, x + 10, 28]);
+    paint(ctx, shade(ctx, 10, 18, '#ffffff', '#8d98b8'), 1.5);
+    poly(ctx, [x + 3, 18, x + 5, i === 1 ? 9 : 13, x + 7, 18]);
+    paint(ctx, '#ff5d73', 0);
   }
-  ctx.fillStyle = '#fff2ce';
-  for (let i = 0; i < 4; i++) {
-    const x = 2 + i * 7;
-    ctx.fillRect(x + 3, 16, 1, 8);
-  }
+  rounded(ctx, 1, 26, 30, 5, 2);
+  paint(ctx, shade(ctx, 26, 5, '#7b3550', '#3a1830'), 1.5);
 }
 
 function drawSpring(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
-  // base
-  ctx.fillStyle = '#4b5563';
-  ctx.fillRect(3, 27, 26, 5);
-  // coil
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(9, 26);
-  ctx.lineTo(23, 23);
-  ctx.lineTo(9, 20);
-  ctx.lineTo(23, 17);
-  ctx.stroke();
-  // top plate
-  ctx.fillStyle = '#ef476f';
-  rounded(ctx, 4, 11, 24, 7, 3);
-  ctx.fill();
-  ctx.fillStyle = '#ff7a99';
-  ctx.fillRect(6, 11, 20, 3);
+  rounded(ctx, 3, 26, 26, 5, 2);
+  paint(ctx, shade(ctx, 26, 5, '#98a6c4', '#3b4560'), 1.5);
+  ctx.lineCap = 'round';
+  for (const [color, width] of [
+    [INK, 5],
+    ['#ffd166', 2.5],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(9, 26);
+    ctx.lineTo(23, 23);
+    ctx.lineTo(9, 20);
+    ctx.lineTo(23, 17);
+    ctx.stroke();
+  }
+  rounded(ctx, 3, 10, 26, 8, 4);
+  paint(ctx, shade(ctx, 10, 8, '#ff9db8', '#e02d62'), 1.5);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(7, 12, 9, 2);
 }
 
 function drawPlatform(ctx: Ctx): void {
@@ -194,25 +232,49 @@ function drawPlatform(ctx: Ctx): void {
 
 /* ------------------------------------------------------------------- items */
 
+/** Six frames of a spinning star coin. */
 function drawCoin(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 24, 24);
-  circle(ctx, 12, 12, 10);
-  ctx.fillStyle = '#c98a12';
-  ctx.fill();
-  circle(ctx, 12, 12, 8);
-  ctx.fillStyle = '#ffd166';
-  ctx.fill();
-  circle(ctx, 12, 12, 5);
-  ctx.fillStyle = '#f2b632';
-  ctx.fill();
-  ctx.fillStyle = '#fff3c4';
-  ctx.beginPath();
-  ctx.arc(9, 8, 3, Math.PI * 0.9, Math.PI * 1.7);
-  ctx.strokeStyle = '#fff3c4';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = '#b8790a';
-  ctx.fillRect(11, 7, 2, 10);
+  ctx.clearRect(0, 0, 144, 24);
+  [1, 0.78, 0.42, 0.16, 0.42, 0.78].forEach((width, i) => {
+    ctx.save();
+    ctx.translate(i * 24 + 12, 12);
+    ctx.scale(width, 1);
+    circle(ctx, 0, 0, 10.5);
+    paint(ctx, shade(ctx, -10, 20, '#fff1a8', '#e78a00'), 0);
+    ctx.strokeStyle = '#8a4b00';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    circle(ctx, 0, 0, 7);
+    paint(ctx, shade(ctx, -7, 14, '#ffb81f', '#ffe36e'), 0);
+    const star: number[] = [];
+    for (let p = 0; p < 10; p++) {
+      const angle = (p * Math.PI) / 5 - Math.PI / 2;
+      const radius = p % 2 ? 2.4 : 5.4;
+      star.push(Math.cos(angle) * radius, Math.sin(angle) * radius);
+    }
+    poly(ctx, star);
+    paint(ctx, '#fffbe0', 0);
+    ctx.restore();
+  });
+}
+
+function drawCheckpoint(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 64);
+  [false, true].forEach((on, i) => {
+    ctx.save();
+    ctx.translate(i * 32, 0);
+    rounded(ctx, 6, 57, 20, 7, 3);
+    paint(ctx, shade(ctx, 57, 7, '#8995b5', '#343e5c'), 1.5);
+    rounded(ctx, 13, 14, 6, 45, 3);
+    paint(ctx, '#aab6d6', 1.5);
+    poly(ctx, [18, 18, 31, 24, 18, 31]);
+    paint(ctx, on ? '#52e8b8' : '#6b7391', 1.5);
+    circle(ctx, 16, 10, 8);
+    paint(ctx, shade(ctx, 2, 16, on ? '#eafff8' : '#c3c9da', on ? '#1fd39c' : '#59617c'), 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(12, 6, 3, 3);
+    ctx.restore();
+  });
 }
 
 function drawGoal(ctx: Ctx): void {
@@ -272,39 +334,34 @@ function drawNpc(ctx: Ctx): void {
 }
 
 function drawWalker(ctx: Ctx): void {
-  // two 32×32 frames side by side
+  // two 32×32 frames side by side: a horned slime
   ctx.clearRect(0, 0, 64, 32);
-  const frame = (ox: number, squash: number, footShift: number) => {
-    const h = 18 + squash;
-    const top = 30 - h;
-    ctx.fillStyle = '#8f5cf7';
-    rounded(ctx, ox + 6, top, 20, h, 8);
-    ctx.fill();
-    ctx.fillStyle = '#b58bff';
-    rounded(ctx, ox + 8, top + 2, 16, 7, 5);
-    ctx.fill();
-
-    // eyes
+  [0, 2].forEach((squash, i) => {
+    ctx.save();
+    ctx.translate(i * 32, 0);
+    const top = 9 - squash;
+    for (const x of [i ? 8 : 6, i ? 18 : 20]) {
+      rounded(ctx, x, 26, 8, 5, 2.5);
+      paint(ctx, '#4b2a91', 1.5);
+    }
+    poly(ctx, [7, top + 7, 6, top - 5, 13, top + 2]);
+    paint(ctx, '#ffd166', 1.5);
+    poly(ctx, [25, top + 7, 26, top - 5, 19, top + 2]);
+    paint(ctx, '#ffd166', 1.5);
+    ctx.beginPath();
+    ctx.moveTo(3, 27);
+    ctx.bezierCurveTo(2, top - 4, 30, top - 4, 29, 27);
+    ctx.closePath();
+    paint(ctx, shade(ctx, top, 20, '#d6a8ff', '#6a32d6'));
+    eye(ctx, 11, top + 10, 1);
+    eye(ctx, 21, top + 10, -1);
+    rounded(ctx, 10, 21, 12, 5, 2);
+    paint(ctx, '#3b1260', 0);
     ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 12, top + 8, 3);
-    ctx.fill();
-    circle(ctx, ox + 20, top + 8, 3);
-    ctx.fill();
-    ctx.fillStyle = '#241a12';
-    circle(ctx, ox + 12.8, top + 8.4, 1.4);
-    ctx.fill();
-    circle(ctx, ox + 20.8, top + 8.4, 1.4);
-    ctx.fill();
-
-    // feet
-    ctx.fillStyle = '#4a2f99';
-    rounded(ctx, ox + 7 + footShift, 27, 7, 4, 2);
-    ctx.fill();
-    rounded(ctx, ox + 18 - footShift, 27, 7, 4, 2);
-    ctx.fill();
-  };
-  frame(0, 0, 1);
-  frame(32, 2, -1);
+    ctx.fillRect(12, 21, 2, 2);
+    ctx.fillRect(18, 21, 2, 2);
+    ctx.restore();
+  });
 }
 
 function drawHero(ctx: Ctx): void {
@@ -371,37 +428,44 @@ function drawAircraft(ctx: Ctx, bat: boolean): void {
   for (let i = 0; i < 4; i++) {
     ctx.save();
     ctx.translate(i * 32, 0);
-    ctx.fillStyle = '#18233b';
     if (bat) {
-      const wingY = [7, 4, 11, 16][i];
-      ctx.beginPath();
-      ctx.moveTo(1, wingY);
-      ctx.lineTo(15, 11);
-      ctx.lineTo(31, wingY);
-      ctx.lineTo(29, wingY + 10);
-      ctx.lineTo(22, 20);
-      ctx.lineTo(11, 20);
-      ctx.lineTo(4, wingY + 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#b18cdf';
-      ctx.fillRect(4, wingY + 4, 5, 3);
-      ctx.fillRect(23, wingY + 4, 5, 3);
+      const w = [7, 3, 11, 17][i];
+      for (const dir of [-1, 1]) {
+        const x = (n: number) => 16 + dir * n;
+        poly(ctx, [x(4), 13, x(15), w, x(14), w + 11, x(11), w + 7, x(9), w + 12, x(5), 22]);
+        paint(ctx, shade(ctx, w, 14, '#b779f0', '#4b2478'), 1.5);
+        poly(ctx, [x(3), 13, x(8), 4, x(9), 15]);
+        paint(ctx, '#5d2f96', 1.5);
+      }
+      circle(ctx, 16, 18, 9);
+      paint(ctx, shade(ctx, 9, 18, '#8f5ac9', '#2d1650'));
+      eye(ctx, 12, 17, 1, '#ff2f5e');
+      eye(ctx, 20, 17, -1, '#ff2f5e');
+      poly(ctx, [12, 22, 14, 26, 15, 22]);
+      paint(ctx, '#ffffff', 0);
+      poly(ctx, [17, 22, 18, 26, 20, 22]);
+      paint(ctx, '#ffffff', 0);
     } else {
-      ctx.fillRect(2, 11, 28, 14);
-      ctx.fillStyle = '#72dfec';
-      const blade = [29, 21, 11, 22][i];
-      ctx.fillRect((32 - blade) / 2, 6, blade, 2);
-      ctx.fillRect(14, 8, 4, 4);
+      const blade = [28, 20, 10, 20][i];
+      rounded(ctx, 16 - blade / 2, 4, blade, 3, 1.5);
+      paint(ctx, '#d6fbff', 1);
+      ctx.fillStyle = INK;
+      ctx.fillRect(15, 6, 3, 6);
+      for (const x of [2, 24]) {
+        rounded(ctx, x, 15, 6, 9, 3);
+        paint(ctx, '#ff8a4c', 1.5);
+      }
+      rounded(ctx, 6, 10, 20, 18, 9);
+      paint(ctx, shade(ctx, 10, 18, '#8ff0ff', '#176a94'));
+      rounded(ctx, 9, 14, 14, 9, 4);
+      paint(ctx, '#0c1830', 0);
+      circle(ctx, 16, 18.5, 3.2);
+      paint(ctx, '#ff3b5c', 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(15, 16, 2, 2);
+      circle(ctx, 16, 29, i % 2 ? 2 : 3);
+      paint(ctx, '#ffd166', 0);
     }
-    ctx.fillStyle = bat ? '#744c9c' : '#317c9b';
-    ctx.fillRect(8, 12, 16, 13);
-    ctx.fillStyle = '#13243c';
-    ctx.fillRect(9, 15, 14, 7);
-    ctx.fillStyle = bat ? '#ffb88a' : '#b2fff3';
-    ctx.fillRect(12, 17, 3, 2);
-    ctx.fillRect(18, 17, 3, 2);
-    ctx.fillRect(14, 24, 4, 2);
     ctx.restore();
   }
 }
@@ -412,38 +476,34 @@ function drawGroundRobot(ctx: Ctx, frost: boolean): void {
     ctx.save();
     ctx.translate(frame * 32, 0);
     const shell = frame >= 2;
-    const top = shell ? 16 : 10;
-    ctx.fillStyle = '#16213a';
-    ctx.fillRect(3, top + 3, 26, 28 - top);
-    ctx.fillRect(7, top, 18, 3);
-    ctx.fillRect(5, 28, 9, 3);
-    ctx.fillRect(frame % 2 ? 17 : 19, 28, 7, 3);
-    ctx.fillStyle = frost ? '#6898b8' : '#748d59';
-    ctx.fillRect(6, top + 3, 20, 24 - top);
-    ctx.fillStyle = frost ? '#d8f8ff' : '#e5bd79';
-    ctx.fillRect(9, top + 2, 13, 3);
-    ctx.fillStyle = shell ? '#ffc783' : '#202b40';
-    ctx.fillRect(9, top + 7, 13, 3);
-    if (!shell) {
-      ctx.fillStyle = '#ffd3a1';
-      ctx.fillRect(14, 17, 2, 2);
-      ctx.fillRect(20, 17, 2, 2);
+    const top = shell ? 17 : 11;
+    for (const x of [frame % 2 ? 6 : 4, frame % 2 ? 19 : 21]) {
+      rounded(ctx, x, 27, 8, 4, 2);
+      paint(ctx, '#2b3350', 1.5);
     }
     if (frost) {
-      for (const x of [6, 13, 20]) {
-        ctx.fillStyle = '#18233f';
-        ctx.fillRect(x + 2, 3, 2, 8);
-        ctx.fillStyle = '#fff1b3';
-        ctx.fillRect(x + 3, 4, 1, 7);
-        ctx.fillRect(x + 1, 8, 5, 4);
-        ctx.fillStyle = '#e78a71';
-        ctx.fillRect(x + 1, 10, 5, 2);
+      for (const x of [3, 11, 19]) {
+        poly(ctx, [x, 17, x + 5, 1, x + 10, 17]);
+        paint(ctx, shade(ctx, 1, 16, '#ffffff', '#52bfe8'), 1.5);
       }
     }
-    if (frame === 3) {
-      ctx.fillStyle = '#ffd87e';
-      ctx.fillRect(1, 22, 5, 1);
-      ctx.fillRect(26, 24, 6, 1);
+    ctx.beginPath();
+    ctx.moveTo(2, 28);
+    ctx.bezierCurveTo(2, top - 5, 30, top - 5, 30, 28);
+    ctx.closePath();
+    paint(ctx, shade(ctx, top, 18, frost ? '#bdeeff' : '#b6f27a', frost ? '#2c6fa8' : '#237a4c'));
+    if (shell) {
+      // Hexagon plates say "safe to kick".
+      poly(ctx, [11, 20, 16, 17, 21, 20, 21, 24, 16, 26, 11, 24]);
+      paint(ctx, '#ffd166', 1.5);
+      if (frame === 3) {
+        ctx.fillStyle = '#fff3b0';
+        ctx.fillRect(0, 21, 6, 2);
+        ctx.fillRect(26, 25, 6, 2);
+      }
+    } else {
+      eye(ctx, 11, 20, 1, frost ? '#0b4f7a' : '#2a1030');
+      eye(ctx, 21, 20, -1, frost ? '#0b4f7a' : '#2a1030');
     }
     ctx.restore();
   }
@@ -479,7 +539,28 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
-  makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
+  makeCanvas(scene, TEX.coin, 144, 24, drawCoin);
+  addStripFrames(scene, TEX.coin, 6, 24);
+  makeCanvas(scene, TEX.checkpoint, 64, 64, drawCheckpoint);
+  if (scene.textures.get(TEX.checkpoint).frameTotal <= 1) {
+    scene.textures.get(TEX.checkpoint).add(0, 0, 0, 0, 32, 64);
+    scene.textures.get(TEX.checkpoint).add(1, 0, 32, 0, 32, 64);
+  }
+  makeCanvas(scene, TEX.spark, 12, 12, (ctx) => {
+    poly(ctx, [6, 0, 7.5, 4.5, 12, 6, 7.5, 7.5, 6, 12, 4.5, 7.5, 0, 6, 4.5, 4.5]);
+    paint(ctx, '#ffffff', 0);
+  });
+  makeCanvas(scene, TEX.glow, 32, 32, (ctx) => {
+    const gradient = ctx.createRadialGradient(16, 16, 2, 16, 16, 16);
+    gradient.addColorStop(0, 'rgba(255,255,255,0.9)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 32, 32);
+  });
+  makeCanvas(scene, TEX.confetti, 6, 9, (ctx) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 6, 9);
+  });
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);

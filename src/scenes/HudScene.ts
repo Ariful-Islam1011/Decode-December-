@@ -36,16 +36,33 @@ export class HudScene extends Phaser.Scene {
     const accent = Phaser.Display.Color.IntegerToColor(environment.accent).rgba;
     this.add.rectangle(0, 0, GAME.WIDTH, 58, 0x0c162a, 0.97).setOrigin(0);
     this.add.rectangle(0, 57, GAME.WIDTH, 1, environment.accent, 0.62).setOrigin(0);
-    this.add.image(26, 27, TEX.coin).setScale(0.8);
+    const pills = this.add.graphics();
+    for (const [x, w, color] of [
+      [10, 76, 0xffd166],
+      [90, 116, 0x8ab6ff],
+      [808, 96, 0xff8fa0],
+    ]) {
+      pills.fillStyle(0x1b2c4a).fillRoundedRect(x, 11, w, 34, 17);
+      pills.lineStyle(2, color, 0.7).strokeRoundedRect(x, 11, w, 34, 17);
+    }
+    this.add.sprite(28, 27, TEX.coin, 0).play('coin-spin');
+
+    // Levels are long now: show how far the exit is.
+    const goalX = level?.objects?.find((spec) => spec.type === 'goal')?.x ?? 1;
+    this.add.rectangle(0, 58, GAME.WIDTH, 5, 0x0c162a, 0.7).setOrigin(0);
+    const progress = this.add.rectangle(0, 58, GAME.WIDTH, 5, environment.accent).setOrigin(0);
+    progress.setScale(0, 1);
+    const track = this.trackProgress(progress, goalX);
+    this.events.on(Phaser.Scenes.Events.UPDATE, track);
     this.coinsText = this.add
-      .text(44, 27, '', {
+      .text(46, 27, '', {
         fontFamily: GAME.MONO,
         fontSize: '16px',
         color: '#ffe5a1',
       })
       .setOrigin(0, 0.5);
     this.scoreText = this.add
-      .text(97, 27, '', {
+      .text(103, 27, '', {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#dbe7ff',
@@ -92,7 +109,7 @@ export class HudScene extends Phaser.Scene {
       );
     }
     this.livesText = this.add
-      .text(GAME.WIDTH - 64, 27, '', {
+      .text(GAME.WIDTH - 72, 27, '', {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#ffadb0',
@@ -125,7 +142,7 @@ export class HudScene extends Phaser.Scene {
     const surface =
       level?.environment === 'ice'
         ? this.add
-            .text(212, 27, 'GLOSSY ICE', {
+            .text(218, 27, 'GLOSSY ICE', {
               fontFamily: GAME.MONO,
               fontSize: '12px',
               color: '#c6fff8',
@@ -164,12 +181,22 @@ export class HudScene extends Phaser.Scene {
     }
 
     this.events.once('shutdown', () => {
+      this.events.off(Phaser.Scenes.Events.UPDATE, track);
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
       this.toastExpiry = undefined;
       this.touch?.destroy();
       this.touch = undefined;
     });
+  }
+
+  private trackProgress(bar: Phaser.GameObjects.Rectangle, goalTile: number): () => void {
+    return () => {
+      const player = (this.scene.get(SCENES.GAME) as GameScene).player;
+      if (player?.active) {
+        bar.scaleX = Phaser.Math.Clamp(player.x / ((goalTile + 0.5) * GAME.TILE_SIZE), 0, 1);
+      }
+    };
   }
 
   private refreshStats(): void {

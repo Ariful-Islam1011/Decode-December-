@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { sparkle } from '@/core/effects';
 import { audio } from '@/systems/AudioManager';
 import { bus } from '@/core/EventBus';
 import type { Circuit } from '@/types';
@@ -98,6 +99,9 @@ export class RelayPad extends Phaser.GameObjects.Rectangle {
     }
 
     audio.playSfx(this.circuit ? 'circuit' : 'relay');
+    audio.playSfx('bridge');
+    sparkle(this.scene, this.x, this.y - 6, this.poweredColor, 16);
+    sparkle(this.scene, this.bridge.x, this.bridge.y, this.poweredColor, 24);
 
     const pulse = this.scene.add
       .circle(this.x, this.y, 14)

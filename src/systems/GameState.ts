@@ -16,6 +16,7 @@ export class GameState {
   /** Coins collected in the current level (saved as the level best). */
   levelCoins = 0;
   currentLevelId = '';
+  private entry = { coins: 0, score: 0 };
 
   startRun(levelId: string): void {
     this.lives = MAX_LIVES;
@@ -27,6 +28,14 @@ export class GameState {
   /** Entering a new level keeps lives/score, resets per-level counters. */
   startLevel(levelId: string): void {
     this.currentLevelId = levelId;
+    this.levelCoins = 0;
+    this.entry = { coins: this.coins, score: this.score };
+  }
+
+  /** A manual restart rolls back this level's pickups so they cannot be farmed. */
+  restartLevel(): void {
+    this.coins = this.entry.coins;
+    this.score = this.entry.score;
     this.levelCoins = 0;
   }
 

@@ -14,6 +14,11 @@ Start by copying `src/levels/world1/_template.json`.
 
 ---
 
+## Checkpoints and enemy pace
+
+`{ "type": "checkpoint", "x": 60, "y": 14 }` places a respawn beacon. Any enemy
+object may add `"pace": 1.3` to speed it up for harder stages.
+
 ## A complete, minimal level
 
 ```json

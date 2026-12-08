@@ -16,11 +16,11 @@ export class Drone extends FlyingEnemy {
   }
 
   protected tick(_time: number, delta: number): void {
-    this.phase += delta * 0.0021;
+    this.phase += delta * 0.0021 * this.pace;
     this.flyToward(
       this.homeX + Math.sin(this.phase) * 46,
       this.homeY + Math.sin(this.phase * 2) * 5,
-      115,
+      115 * this.pace,
     );
   }
 }

@@ -21,6 +21,13 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
       -1,
     );
   }
+  create(
+    scene,
+    'coin-spin',
+    [0, 1, 2, 3, 4, 5].map((frame) => ({ key: TEX.coin, frame })),
+    10,
+    -1,
+  );
   create(scene, 'player-idle', frames(spec.anims.idle), 3, -1);
   create(scene, 'player-run', frames(spec.anims.run), spec.runFrameRate, -1);
   create(scene, 'player-jump', frames(spec.anims.jump), 1, 0);

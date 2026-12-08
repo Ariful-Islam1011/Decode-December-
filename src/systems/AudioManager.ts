@@ -104,7 +104,12 @@ export class AudioManager {
   playSfx(event: Sfx): void {
     const path = this.manifest.sfx[event];
     const { muted, sfxVolume } = this.preferences;
-    if (!path || muted || sfxVolume === 0 || this.effects.has(event)) return;
+    if (!path || muted || sfxVolume === 0) return;
+    const playing = this.effects.get(event);
+    if (playing) {
+      playing.play({ volume: sfxVolume });
+      return;
+    }
     const sound = this.createSound(path);
     if (!sound) return;
     this.effects.set(event, sound);

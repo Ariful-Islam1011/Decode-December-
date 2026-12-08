@@ -23,11 +23,13 @@ export class Button extends Phaser.GameObjects.Container {
 
     const width = options.width ?? 240;
     const height = options.height ?? 46;
-    this.normal = options.primary ? 0x2f9e6b : 0x2b3442;
-    this.hover = options.primary ? 0x37bf80 : 0x3a465a;
+    this.normal = options.primary ? 0x1fa97a : 0x2c3d63;
+    this.hover = options.primary ? 0x2fd096 : 0x42588c;
 
     this.bg = scene.add.rectangle(0, 0, width, height, this.normal, 1).setOrigin(0.5);
-    this.bg.setStrokeStyle(2, 0x000000, 0.18);
+    this.bg.setStrokeStyle(2, options.primary ? 0xc8ffe9 : 0x8ea6dd, 0.8);
+    const shadow = scene.add.rectangle(0, 5, width, height, 0x050a18, 0.6);
+    const gloss = scene.add.rectangle(0, -height / 4, width - 8, height / 2 - 4, 0xffffff, 0.1);
 
     this.labelText = scene.add
       .text(0, 0, label, {
@@ -37,12 +39,12 @@ export class Button extends Phaser.GameObjects.Container {
       })
       .setOrigin(0.5);
 
-    this.add([this.bg, this.labelText]);
+    this.add([shadow, this.bg, gloss, this.labelText]);
     this.setSize(width, height);
     this.setInteractive({ useHandCursor: true });
 
-    this.on('pointerover', () => this.bg.setFillStyle(this.hover));
-    this.on('pointerout', () => this.bg.setFillStyle(this.normal));
+    this.on('pointerover', () => this.setScale(1.04).bg.setFillStyle(this.hover));
+    this.on('pointerout', () => this.setScale(1).bg.setFillStyle(this.normal));
     this.on('pointerdown', () => {
       this.bg.setFillStyle(this.normal);
       options.onClick();

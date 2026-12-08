@@ -84,7 +84,7 @@ test('goal flag rises before the result and progress is saved', async ({ page })
   expect(saved.best['1-1']).toBeDefined();
 });
 
-test('pause settings are independent, persist after refresh, and request no audio without assets', async ({
+test('pause settings are independent, persist after refresh, and every audio file loads', async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -92,6 +92,10 @@ test('pause settings are independent, persist after refresh, and request no audi
     if (request.resourceType() === 'media' || /\.(wav|mp3|ogg|m4a)(\?|$)/.test(request.url())) {
       requests.push(request.url());
     }
+  });
+  const broken: string[] = [];
+  page.on('response', (response) => {
+    if (response.status() >= 400) broken.push(response.url());
   });
   await start(page);
   const pause = async () => {
@@ -125,5 +129,6 @@ test('pause settings are independent, persist after refresh, and request no audi
   await click(645, 230);
   prefs = await readSettings();
   expect(prefs.muted).toBe(false);
-  expect(requests).toEqual([]);
+  expect(requests.length).toBeGreaterThan(20);
+  expect(broken).toEqual([]);
 });

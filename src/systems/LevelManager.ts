@@ -4,6 +4,7 @@ import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
+import { Enemy } from '@/entities/Enemy';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
@@ -143,39 +144,60 @@ export class LevelManager {
   }
 
   /**
-   * One body per contiguous run of tiles, not one per tile. Fewer bodies means
-   * fewer collision checks and no "catching" on seams between tiles.
+   * One body per block of tiles, not one per tile.
+   *
+   * Solids are merged column-first: stacked row bodies leave seams on wall
+   * faces, which stop a jump dead when the player is pressed against them.
    */
   private buildBodies(): void {
-    for (let y = 0; y < this.heightTiles; y++) {
-      this.buildRunsInRow(y, 'solid', false);
-      this.buildRunsInRow(y, 'oneway', true);
+    this.buildSolidBlocks();
+    for (let y = 0; y < this.heightTiles; y++) this.buildOneWayRuns(y);
+  }
+
+  private buildSolidBlocks(): void {
+    /** Vertical spans still growing rightwards: "top,bottom" -> first column. */
+    let open = new Map<string, number>();
+    for (let x = 0; x <= this.widthTiles; x++) {
+      const spans = new Set<string>();
+      for (let y = 0, top = -1; y <= this.heightTiles; y++) {
+        const solid = y < this.heightTiles && this.solidGrid.has(`${x},${y}`);
+        if (solid && top < 0) top = y;
+        if (!solid && top >= 0) {
+          spans.add(`${top},${y}`);
+          top = -1;
+        }
+      }
+      for (const [span, start] of open) {
+        if (spans.has(span)) continue;
+        const [top, bottom] = span.split(',').map(Number);
+        this.solids.add(this.bodyRect(start, top, x - start, bottom - top));
+      }
+      open = new Map([...spans].map((span) => [span, open.get(span) ?? x]));
     }
   }
 
-  private buildRunsInRow(y: number, kind: TileKind, oneWay: boolean): void {
-    let runStart = -1;
-
-    const close = (endExclusive: number) => {
-      if (runStart < 0) return;
-      const count = endExclusive - runStart;
-      const width = count * this.tileSize;
-      const cx = runStart * this.tileSize + width / 2;
-      const cy = y * this.tileSize + this.tileSize / 2;
-
-      const rect = this.scene.add.rectangle(cx, cy, width, this.tileSize, 0x000000, 0);
-      if (oneWay) this.addOneWay(rect);
-      else this.solids.add(rect);
-      runStart = -1;
-    };
-
+  private buildOneWayRuns(y: number): void {
+    let start = -1;
     for (let x = 0; x <= this.widthTiles; x++) {
-      const tile = this.kindAt(x, y);
-      const matches =
-        x < this.widthTiles && (tile === kind || (kind === 'solid' && tile === 'glossy'));
-      if (matches && runStart < 0) runStart = x;
-      if (!matches) close(x);
+      const matches = x < this.widthTiles && this.kindAt(x, y) === 'oneway';
+      if (matches && start < 0) start = x;
+      if (!matches && start >= 0) {
+        this.addOneWay(this.bodyRect(start, y, x - start, 1));
+        start = -1;
+      }
     }
+  }
+
+  private bodyRect(x: number, y: number, w: number, h: number): Phaser.GameObjects.Rectangle {
+    const size = this.tileSize;
+    return this.scene.add.rectangle(
+      (x + w / 2) * size,
+      (y + h / 2) * size,
+      w * size,
+      h * size,
+      0x000000,
+      0,
+    );
   }
 
   private spawnObjects(): void {
@@ -189,6 +211,10 @@ export class LevelManager {
       const object = createEntity(this.scene, world);
       if (!object) continue;
       this.spawned.push(object);
+      if (object instanceof Enemy && typeof spec.pace === 'number') {
+        object.pace = spec.pace;
+        object.speed *= spec.pace;
+      }
 
       if (spec.type === 'goal') this.goal = object as Goal;
     }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { dust } from '@/core/effects';
 import { DEPTH } from '@/config/game';
 import { resolveEnvironment } from '@/config/theme';
 import type { EnvironmentType } from '@/types';
@@ -113,6 +114,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       if (this.coyote > 0) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
         audio.playSfx('jump');
+        dust(this.scene, this.x, this.body.bottom, 0xffffff);
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;

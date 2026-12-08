@@ -5,7 +5,8 @@ import { resolveEnvironment, resolveTheme } from '@/config/theme';
 import { createEnvironmentBackground } from '@/core/environmentArt';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
-import { TEX } from '@/core/textures';
+import { coinBurst, confetti, dust, explode, popText, sparkle } from '@/core/effects';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
@@ -34,10 +35,21 @@ export interface WorldGroups {
   platforms: Phaser.Physics.Arcade.Group;
   relays: Phaser.Physics.Arcade.StaticGroup;
   mysteries: Phaser.Physics.Arcade.StaticGroup;
+  checkpoints: Phaser.Physics.Arcade.StaticGroup;
+}
+
+const pickupKey = (x: number, y: number) => `${Math.round(x)},${Math.round(y)}`;
+
+interface Respawn {
+  x: number;
+  y: number;
+  /** Pickups already claimed this attempt. */
+  taken: string[];
 }
 
 interface GameSceneData {
   levelId?: string;
+  respawn?: Respawn;
 }
 
 /**
@@ -57,6 +69,9 @@ export class GameScene extends Phaser.Scene {
   private grounded = false;
   private nextIceSpark = 0;
   private finished = false;
+  private checkpoint?: { x: number; y: number };
+  private taken = new Set<string>();
+  private nextThunder = 0;
   private dying = false;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
@@ -81,7 +96,11 @@ export class GameScene extends Phaser.Scene {
     this.grounded = false;
     this.nextIceSpark = 0;
     this.platformPrev.clear();
-    gameState.startLevel(def.id);
+    const respawn = data.respawn;
+    this.checkpoint = respawn && { x: respawn.x, y: respawn.y };
+    this.taken = new Set(respawn?.taken);
+    this.nextThunder = this.time.now + 7000;
+    if (!respawn) gameState.startLevel(def.id);
     input.clearTransient();
     audio.stopEffects('confirm');
     audio.playMusic(def.environment ?? 'sun', def.environment);
@@ -103,12 +122,14 @@ export class GameScene extends Phaser.Scene {
       relays: this.physics.add.staticGroup(),
       mysteries: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      checkpoints: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
     this.level.build();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    this.restorePickups();
+    const spawn = respawn ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
     this.player.setEnvironment(def.environment);
 
@@ -158,18 +179,28 @@ export class GameScene extends Phaser.Scene {
     if (grounded && !this.grounded) {
       this.player.land(time);
       audio.playSfx('land');
-      this.burst(
+      dust(
+        this,
         this.player.x,
         this.player.body.bottom,
         resolveEnvironment(this.levelDef.environment).accent,
-        3,
       );
     }
     this.grounded = grounded;
     this.player.update(time, delta);
+    // The level's left edge is a wall, not a pit.
+    if (foot.left < 0) {
+      this.player.x -= foot.left;
+      foot.velocity.x = 0;
+    }
+    if (this.levelDef.environment === 'rain' && time >= this.nextThunder) {
+      this.nextThunder = time + 11000 + Math.random() * 8000;
+      this.cameras.main.flash(180, 190, 220, 255);
+      audio.playSfx('thunder');
+    }
     if (this.player.sliding && time >= this.nextIceSpark) {
       this.nextIceSpark = time + 165;
-      this.burst(this.player.x, foot.bottom - 2, 0xc3f9ff, 2);
+      sparkle(this, this.player.x, foot.bottom - 2, 0xc3f9ff, 2);
     }
     this.carryRiders();
 
@@ -234,8 +265,8 @@ export class GameScene extends Phaser.Scene {
       if (!target) return;
       target.kill();
       gameState.addScore(target.claimPoints());
-      audio.playSfx('stomp');
-      this.burst(target.x, target.y, 0xffcc84, 7);
+      audio.playSfx('enemyDeath');
+      explode(this, target.x, target.y, 0xffcc84);
     });
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
@@ -260,6 +291,15 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.groups.relays, (_p, relay) => {
       if (!this.finished && !this.dying) (relay as RelayPad).activate();
+    });
+
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
+      const flag = object as Checkpoint;
+      if (this.finished || this.dying || !flag.activate()) return;
+      this.checkpoint = { x: flag.x, y: flag.y };
+      audio.playSfx('checkpoint');
+      sparkle(this, flag.x, flag.y - 24, 0x7ef2d0, 22);
+      bus.emit('toast', { text: 'Checkpoint saved' });
     });
 
     if (this.level.goal) {
@@ -287,7 +327,9 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', pause);
     this.input.keyboard?.on('keydown-P', pause);
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (this.finished || this.dying) return;
+      gameState.restartLevel();
+      this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -305,11 +347,12 @@ export class GameScene extends Phaser.Scene {
     }
     const reward = block.release();
     if (!reward) return;
+    this.taken.add(pickupKey(block.x, block.y));
+    sparkle(this, block.x, block.y - 18, reward === 'heart' ? 0xff9db4 : 0xffd166, 14);
     if (reward === 'coin') gameState.addCoin();
     else if (reward === 'score') gameState.addScore(100);
     else {
       gameState.restoreHeart();
-      this.burst(block.x, block.y - 16, 0xff9db4, 9);
     }
     audio.playSfx(reward === 'heart' ? 'heart' : 'mystery');
     const label = this.add
@@ -338,9 +381,10 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+    this.taken.add(coin.key);
     audio.playSfx('coin');
     gameState.addCoin();
-    this.burst(coin.x, coin.y, 0xffd166, 6);
+    coinBurst(this, coin.x, coin.y);
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -355,10 +399,12 @@ export class GameScene extends Phaser.Scene {
 
     if (stomping) {
       enemy.stomp(this.time.now);
-      audio.playSfx('stomp');
+      audio.playSfx(enemy.alive ? 'stomp' : 'enemyDeath');
       player.bounce();
-      gameState.addScore(enemy.claimPoints());
-      this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
+      const points = enemy.claimPoints();
+      gameState.addScore(points);
+      if (points) popText(this, enemy.x, enemy.y - 18, `+${points}`, '#e9d5ff');
+      explode(this, enemy.x, enemy.y, 0xc39bff);
       this.cameras.main.shake(70, 0.0035);
       return;
     }
@@ -369,8 +415,12 @@ export class GameScene extends Phaser.Scene {
     }
     if (!player.hurt(enemy.x, this.time.now)) return;
     audio.playSfx('hurt');
-    this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    explode(this, player.x, player.y, 0xff6b6b);
+    this.cameras.main.shake(120, 0.006);
+    if (!gameState.loseLife()) {
+      this.dying = true;
+      this.gameOver();
+    }
   }
 
   private isRollingShell(enemy: Enemy): boolean {
@@ -384,7 +434,7 @@ export class GameScene extends Phaser.Scene {
     spring.trigger();
     audio.playSfx('spring');
     player.springBounce();
-    this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
+    sparkle(this, spring.x, spring.y - 8, 0xff8ba5, 12);
   }
 
   /* ------------------------------------------------------------- state */
@@ -397,9 +447,12 @@ export class GameScene extends Phaser.Scene {
     audio.playSfx('death');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.004);
+    explode(this, this.player.x, Math.min(this.player.y, this.level.heightPx - 40), 0xff6b6b);
 
     this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
+      const respawn = this.checkpoint && { ...this.checkpoint, taken: [...this.taken] };
+      if (alive && !respawn) gameState.restartLevel();
+      if (alive) this.scene.restart({ levelId: this.levelDef.id, respawn });
       else this.gameOver();
     });
   }
@@ -417,6 +470,8 @@ export class GameScene extends Phaser.Scene {
     this.player.body.enable = false;
     this.level.goal?.raiseFlag();
     audio.playSfx('victory');
+    audio.playSfx('flag');
+    confetti(this, this.player.x, this.player.y - 40);
 
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
@@ -432,8 +487,6 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
       lives: gameState.lives,
     });
-
-    this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
 
     this.time.delayedCall(550, () => this.finishRun('complete'));
   }
@@ -505,21 +558,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /* ------------------------------------------------------------ effects */
-
-  private burst(x: number, y: number, tint: number, quantity: number): void {
-    const emitter = this.add.particles(x, y, TEX.particle, {
-      speed: { min: 60, max: 190 },
-      angle: { min: 200, max: 340 },
-      lifespan: 420,
-      gravityY: 520,
-      scale: { start: 0.9, end: 0 },
-      alpha: { start: 1, end: 0 },
-      tint,
-      emitting: false,
-    });
-    emitter.setDepth(DEPTH.effects);
-    emitter.explode(quantity);
-    this.time.delayedCall(700, () => emitter.destroy());
+  /** After a checkpoint respawn, claimed coins and blocks stay claimed. */
+  private restorePickups(): void {
+    for (const coin of [...this.groups.coins.getChildren()] as Coin[]) {
+      if (this.taken.has(coin.key)) coin.destroy();
+    }
+    for (const block of this.groups.mysteries.getChildren() as MysteryBlock[]) {
+      if (this.taken.has(pickupKey(block.x, block.y))) block.release();
+    }
   }
 }

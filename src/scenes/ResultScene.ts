@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveEnvironment } from '@/config/theme';
+import { confetti } from '@/core/effects';
 import { createEnvironmentBackground } from '@/core/environmentArt';
 import { audio } from '@/systems/AudioManager';
 import { bus } from '@/core/EventBus';
@@ -49,6 +50,10 @@ export class ResultScene extends Phaser.Scene {
         color: '#f8fdff',
       })
       .setOrigin(0.5);
+    if (complete) {
+      for (const x of [180, 780]) confetti(this, x, 420);
+      this.time.delayedCall(500, () => confetti(this, 480, 200));
+    }
     const stats = [
       { label: 'COINS', value: data.coins },
       { label: 'SCORE', value: data.score },

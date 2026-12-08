@@ -17,6 +17,21 @@ export class Goal extends Phaser.Physics.Arcade.Image {
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
 
+    const beam = scene.add
+      .image(x, this.y - 82, TEX.glow)
+      .setTint(0x7ef5d8)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH.items - 1)
+      .setScale(3);
+    scene.tweens.add({
+      targets: beam,
+      scale: 4.2,
+      alpha: 0.4,
+      duration: 800,
+      yoyo: true,
+      repeat: -1,
+    });
+
     this.flag = scene.add
       .graphics({ x: x - 2, y: this.y - 30 })
       .setName('goal.flag')

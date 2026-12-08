@@ -3,7 +3,7 @@ import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
 import { registerAnimations } from '@/core/animations';
 import { createEnvironmentBackground, createEnvironmentTextures } from '@/core/environmentArt';
-import { createGameTextures } from '@/core/textures';
+import { createGameTextures, TEX } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { audio } from '@/systems/AudioManager';
 import { save } from '@/systems/SaveManager';
@@ -41,6 +41,13 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    const { WIDTH, HEIGHT } = GAME;
+    this.add.rectangle(WIDTH / 2, HEIGHT / 2, 324, 18, 0x1b2c4a);
+    const bar = this.add
+      .rectangle(WIDTH / 2 - 160, HEIGHT / 2, 320, 12, 0x8ff2d7)
+      .setOrigin(0, 0.5);
+    bar.scaleX = 0;
+    this.load.on('progress', (value: number) => (bar.scaleX = value));
     audio.preload(this);
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
@@ -170,6 +177,18 @@ export class TitleScene extends Phaser.Scene {
       targets: [hero, panel, circuit],
       alpha: { from: 0.65, to: 1 },
       duration: 440,
+    });
+
+    this.add.particles(0, 0, TEX.spark, {
+      x: { min: 0, max: GAME.WIDTH },
+      y: { min: 40, max: GAME.HEIGHT },
+      speedY: { min: -34, max: -10 },
+      lifespan: 3200,
+      frequency: 120,
+      scale: { start: 0.8, end: 0 },
+      alpha: { start: 0.9, end: 0 },
+      tint: [0x8ff2d7, 0xffd166, 0xc39bff],
+      blendMode: 'ADD',
     });
 
     const space = (event: KeyboardEvent) => {

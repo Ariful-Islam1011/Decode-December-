@@ -1,4 +1,5 @@
 import { registerEntity } from '@/core/Registry';
+import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
@@ -37,6 +38,7 @@ registerEntity('enemy.batbot', (scene, spec) => new Batbot(scene, spec.x, spec.y
 registerEntity('enemy.shellbot', (scene, spec) => new Shellbot(scene, spec.x, spec.y));
 registerEntity('enemy.frostCrawler', (scene, spec) => new FrostCrawler(scene, spec.x, spec.y));
 
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
 registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
 
 registerEntity('platform.moving', (scene, spec) => {

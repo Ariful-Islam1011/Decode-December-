@@ -52,7 +52,7 @@ export class Batbot extends FlyingEnemy {
         this.targetX = this.homeX + Math.max(-100, Math.min(100, player.x - this.homeX));
         this.targetY = Math.min(this.homeY + 115, player.y);
         this.flightState = 'warning';
-        this.remaining = 420;
+        this.remaining = 420 / this.pace;
         this.setVelocity(0);
         this.warning.setPosition(this.x, this.y - 21).setVisible(true);
         this.setTint(0xffb476);
@@ -66,7 +66,7 @@ export class Batbot extends FlyingEnemy {
         this.remaining = 750;
         break;
       case 'dive':
-        this.flyToward(this.targetX, this.targetY, 235);
+        this.flyToward(this.targetX, this.targetY, 235 * this.pace);
         if (
           this.remaining <= 0 ||
           this.body.blocked.down ||

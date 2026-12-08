@@ -4,18 +4,22 @@ import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * A collectible coin. Bobs gently, pops when collected.
+ * A collectible coin. Spins, bobs and glows; pops when collected.
  *
  * Coins live in `scene.groups.coins`, which the game scene overlaps against
  * the player. Add new collectibles the same way.
  */
-export class Coin extends Phaser.Physics.Arcade.Image {
+export class Coin extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
   collected = false;
+  /** Stable identity (spawn position) so a respawn can skip claimed coins. */
+  readonly key: string;
+  private readonly glow: Phaser.GameObjects.Image;
 
   constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.coin);
+    super(scene, x, y, TEX.coin, 0);
+    this.key = `${Math.round(x)},${Math.round(y)}`;
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -26,10 +30,19 @@ export class Coin extends Phaser.Physics.Arcade.Image {
     this.body.setOffset(3, 3);
 
     scene.groups.coins.add(this);
+    this.play({ key: 'coin-spin', startFrame: Math.floor(Math.random() * 6) });
+
+    this.glow = scene.add
+      .image(x, y, TEX.glow)
+      .setTint(0xffc533)
+      .setAlpha(0.35)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH.items - 1);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => this.glow.destroy());
 
     // A tiny per-coin offset keeps a row of coins from bobbing in lockstep.
     scene.tweens.add({
-      targets: this,
+      targets: [this, this.glow],
       y: y - 4,
       duration: 700,
       delay: Math.random() * 400,
@@ -43,7 +56,8 @@ export class Coin extends Phaser.Physics.Arcade.Image {
     if (this.collected) return false;
     this.collected = true;
     this.body.enable = false;
-    this.scene.tweens.killTweensOf(this);
+    this.glow.setVisible(false);
+    this.scene.tweens.killTweensOf([this, this.glow]);
     this.scene.tweens.add({
       targets: this,
       y: this.y - 18,

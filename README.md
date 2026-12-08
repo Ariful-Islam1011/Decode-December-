@@ -19,14 +19,23 @@ On Windows PowerShell, if `npm` fails with a script execution policy error, run 
 
 The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
 
-## Version 2 stages
+## Version 4 changes
 
-| Stage | Environment | Difficulty | Route |
-| :--- | :--- | :--- | :--- |
-| 1-1 Sunlit Meadows | Sun | Easy | Power your first bridge, learn the held jump, and pass the patrol. |
-| 1-2 Storm Circuit | Rain | Medium | Allow extra room to stop, then cross the spillway using the spring or moving lift. |
-| 1-3 Fogbound Ruins | Fog | Hard | Start with the original independent relay, route A then B from stable landings, and look for the elevated coin cache. |
-| 1-4 Frozen Overload | Ice | Very Hard | Build speed on the ice, route A and B, and clear the raised crossings and final spikes. |
+- Sound: music, ambience and effects are wired in (`src/config/audioManifest.ts`).
+- Longer stages: 173, 247, 343 and 400 tiles, with more and faster enemies each stage.
+- Checkpoints: dying respawns at the last beacon. `R` restarts the whole stage.
+- New enemy, coin and item art, with particle effects and an exit progress bar.
+- Fixes: jumps no longer snag on wall faces, the left edge is a wall, and
+  restarting no longer lets you collect the same coins twice.
+
+## Stages
+
+| Stage               | Environment | Difficulty | Route                                                                                                                 |
+| :------------------ | :---------- | :--------- | :-------------------------------------------------------------------------------------------------------------------- |
+| 1-1 Sunlit Meadows  | Sun         | Easy       | Power your first bridge, learn the held jump, and pass the patrol.                                                    |
+| 1-2 Storm Circuit   | Rain        | Medium     | Allow extra room to stop, then cross the spillway using the spring or moving lift.                                    |
+| 1-3 Fogbound Ruins  | Fog         | Hard       | Start with the original independent relay, route A then B from stable landings, and look for the elevated coin cache. |
+| 1-4 Frozen Overload | Ice         | Very Hard  | Build speed on the ice, route A and B, and clear the raised crossings and final spikes.                               |
 
 Press **U** on Level Select to unlock every stage for judging. Normal play
 unlocks the next stage at its predecessor's exit. Existing saves keep their
@@ -35,10 +44,10 @@ level IDs, unlocks, and best scores.
 ### Movement and relays
 
 | Environment | Ground acceleration | Ground braking |
-| :--- | ---: | ---: |
-| Sun and Fog | 100% | 100% |
-| Rain | 90% | 75% |
-| Ice | 55% | 18% |
+| :---------- | ------------------: | -------------: |
+| Sun and Fog |                100% |           100% |
+| Rain        |                 90% |            75% |
+| Ice         |                 55% |            18% |
 
 These multipliers apply to the live tuning values. Each stage applies its own
 profile on entry. Jump height, air steering, and spring behavior use the
@@ -111,22 +120,22 @@ use the existing audio manager and stay silent until assets are assigned.
 
 ## Controls
 
-| Action | Keys |
-| :--- | :--- |
-| Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
-| Pause / resume | `Esc`, `P`, or the on-screen pause button when playing |
-| Restart level | `R` |
-| Start / advance / retry after game over | `Enter` or the primary on-screen action |
-| Navigate Level Select | Left / Right or `A` / `D` |
-| Play selected level | `Enter`, `Space`, or click the card |
-| Quick select | `1`–`9` on Level Select |
-| Quit to Level Select | `Q` from Pause |
-| Toggle mute | `M` from Pause or the on-screen toggle |
-| Adjust music / effects | Select the volume bar or use the adjacent buttons in Pause |
-| Unlock all levels (Level Select) | `U` |
-| Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
+| Action                                  | Keys                                                       |
+| :-------------------------------------- | :--------------------------------------------------------- |
+| Move                                    | `A` / `D` or Left / Right                                  |
+| Jump                                    | `Space`, `W`, `Z`, or Up                                   |
+| Pause / resume                          | `Esc`, `P`, or the on-screen pause button when playing     |
+| Restart level                           | `R`                                                        |
+| Start / advance / retry after game over | `Enter` or the primary on-screen action                    |
+| Navigate Level Select                   | Left / Right or `A` / `D`                                  |
+| Play selected level                     | `Enter`, `Space`, or click the card                        |
+| Quick select                            | `1`–`9` on Level Select                                    |
+| Quit to Level Select                    | `Q` from Pause                                             |
+| Toggle mute                             | `M` from Pause or the on-screen toggle                     |
+| Adjust music / effects                  | Select the volume bar or use the adjacent buttons in Pause |
+| Unlock all levels (Level Select)        | `U`                                                        |
+| Tuning panel                            | `~` (backtick)                                             |
+| Erase saved progress                    | `R` twice on the title screen                              |
 
 Touch devices get on-screen controls automatically.
 
@@ -139,12 +148,12 @@ Touch devices get on-screen controls automatically.
 
 ### Scoring rubric (100% Base + Up to 15% Bonus)
 
-| Criterion | Weight | What judges look for |
-| :--- | :---: | :--- |
-| Gameplay and Fun | 30% | Playable, readable, fair progression, enjoyable for a first-time player |
-| Technical Execution | 25% | Clean data-driven code, zero console errors, passes `npm run check` |
-| Creativity and Identity | 25% | Original mechanics, enemies, level ideas, art, or theme |
-| Craft and Polish | 20% | Controls, visual readability, juice, feedback, audio |
+| Criterion                       |   Weight   | What judges look for                                                       |
+| :------------------------------ | :--------: | :------------------------------------------------------------------------- |
+| Gameplay and Fun                |    30%     | Playable, readable, fair progression, enjoyable for a first-time player    |
+| Technical Execution             |    25%     | Clean data-driven code, zero console errors, passes `npm run check`        |
+| Creativity and Identity         |    25%     | Original mechanics, enemies, level ideas, art, or theme                    |
+| Craft and Polish                |    20%     | Controls, visual readability, juice, feedback, audio                       |
 | AI Integration (Optional Bonus) | Up to +15% | Runtime AI feature (dialogue, levels, cast) with graceful offline fallback |
 
 A strong non-AI game competes at full 100% weight. If you add AI, the game must still boot and finish with the AI gateway switched off.
@@ -186,33 +195,33 @@ docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEV
 
 ## Common tasks
 
-| I want to... | Do this |
-| :--- | :--- |
-| Draw a character | Put art in `public/assets/`, load in `PreloadScene`, point a texture key at it |
-| Change the hero's look | Use an eight-frame 32px strip and set `PLAYER_SPEC.texture`, frame indices, and optional poses |
-| Change how the hero moves | Subclass `Player` and return it from `createPlayer` |
-| Add an NPC | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts` |
-| Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
-| Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
-| Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
-| Add sound | See the [audio inventory and cue map](docs/AUDIO_ASSETS.md) |
-| Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
+| I want to...              | Do this                                                                                        |
+| :------------------------ | :--------------------------------------------------------------------------------------------- |
+| Draw a character          | Put art in `public/assets/`, load in `PreloadScene`, point a texture key at it                 |
+| Change the hero's look    | Use an eight-frame 32px strip and set `PLAYER_SPEC.texture`, frame indices, and optional poses |
+| Change how the hero moves | Subclass `Player` and return it from `createPlayer`                                            |
+| Add an NPC                | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts`         |
+| Add an enemy              | Copy `Walker`, change `tick()`, register in `src/content/index.ts`                             |
+| Add a level               | Copy `_template.json`, import and add it in `src/levels/worlds.ts`                             |
+| Change physics feel       | Press `~` and tune live, then copy values into `src/config/physics.ts`                         |
+| Add sound                 | See the [audio inventory and cue map](docs/AUDIO_ASSETS.md)                                    |
+| Add runtime AI (Bonus)    | Follow [docs/AI.md](docs/AI.md)                                                                |
 
 ## Scripts and submission check
 
 Run `npm run check` before submitting. It verifies that the `Decodify` name is intact, checks `src/` for hardcoded API keys, and runs `validate`, `typecheck`, `test`, and `build`.
 
-| Command | What it does |
-| :--- | :--- |
-| `npm run dev` | Start Vite dev server with hot reload |
-| `npm run check` | Run Decodify identity check, secret scan, `validate`, `typecheck`, `test`, and `build` |
-| `npm run build` | Type-check and build static files into `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Run `tsc --noEmit` |
-| `npm test` | Run Vitest unit tests |
-| `npm run test:e2e` | Run Playwright smoke test (`npx playwright install chromium` once) |
-| `npm run validate` | Validate every level JSON |
-| `npm run format` | Run Prettier across the project |
+| Command             | What it does                                                                           |
+| :------------------ | :------------------------------------------------------------------------------------- |
+| `npm run dev`       | Start Vite dev server with hot reload                                                  |
+| `npm run check`     | Run Decodify identity check, secret scan, `validate`, `typecheck`, `test`, and `build` |
+| `npm run build`     | Type-check and build static files into `dist/`                                         |
+| `npm run preview`   | Serve the production build locally                                                     |
+| `npm run typecheck` | Run `tsc --noEmit`                                                                     |
+| `npm test`          | Run Vitest unit tests                                                                  |
+| `npm run test:e2e`  | Run Playwright smoke test (`npx playwright install chromium` once)                     |
+| `npm run validate`  | Validate every level JSON                                                              |
+| `npm run format`    | Run Prettier across the project                                                        |
 
 ## Deploying (optional)
 

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveEnvironment } from '@/config/theme';
 import { getLevel } from '@/levels/worlds';
+import { gameState } from '@/systems/GameState';
 import { audio } from '@/systems/AudioManager';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
@@ -161,6 +162,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private restart(): void {
+    gameState.restartLevel();
     this.leave(SCENES.GAME);
   }
 
